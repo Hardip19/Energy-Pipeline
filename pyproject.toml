@@ -13,3 +13,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# matplotlib 3.9 calls pyparsing functions that pyparsing has renamed; not our code.
+filterwarnings = ["ignore:.*deprecated - use:DeprecationWarning:matplotlib.*"]

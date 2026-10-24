@@ -79,6 +79,25 @@ def runs(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     ).df()
 
 
+def verdict(fresh: pd.DataFrame, recent_c: pd.Series | None, dq_counts: dict, recent_failures: pd.DataFrame,
+            cfg: Config, window: int) -> str:
+    """Judge the current state (freshness, completeness, checks) and mention recent failures separately."""
+    limits = {"Prices": None, "Power": cfg.quality.max_age_hours["power"], "Weather": cfg.quality.max_age_hours["weather"]}
+    stale = [r.source for r in fresh.itertuples()
+             if limits.get(r.source) is not None and not (r.data_lag_hours <= limits[r.source])]
+    complete = recent_c is not None and all(recent_c[f"complete_{c}"] >= 0.99 for c in DATASETS)
+    healthy_now = not stale and complete and dq_counts.get("fail", 0) == 0
+    if not healthy_now:
+        problems = ([f"stale data: {', '.join(stale)}"] if stale else []) + \
+                   ([] if complete else ["less than 99 % of recent hours complete"]) + \
+                   ([f"{dq_counts['fail']} failed quality checks"] if dq_counts.get("fail") else [])
+        return f"Needs attention: {'; '.join(problems)}."
+    if recent_failures.empty:
+        return f"Healthy: data is fresh and complete, all quality checks pass, and no stage failed in the last {window} days."
+    return (f"Healthy now: data is fresh and complete and all quality checks pass. In the last {window} days "
+            f"{len(recent_failures)} stage(s) failed or were abandoned (see `q5_failures.csv`); later runs recovered.")
+
+
 def chart_completeness(monthly: pd.DataFrame, path) -> None:
     fig, ax = style.new_figure()
     for i, (col, label) in enumerate(DATASETS.items()):
@@ -163,7 +182,8 @@ The lowest monthly value over the whole history is
 {len(failures)}{' - see `q5_failures.csv`' if len(failures) else ''}. Latest data-quality checks:
 {', '.join(f'{v} {k}' for k, v in dq_counts.items()) or 'not run yet'} (`outputs/dq_report.md`).
 
-**Verdict.** {'The pipeline is healthy: data is fresh and complete, and no stage has failed.' if not len(failures) and dq_counts.get('fail', 0) == 0 else 'Look at the failures and data-quality results above before trusting the newest numbers.'}
+**Verdict.** {verdict(fresh, rc, dq_counts, failures[failures['started_at'] >= since] if len(failures) else failures,
+                      cfg, window)}
 This answer grows more meaningful the longer the daily schedule runs: each run adds a row to `ops.run_log`.
 """)
     return f"{len(finished)} runs, {len(failures)} failed stages, DQ {dq_counts}"

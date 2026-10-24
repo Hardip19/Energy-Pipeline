@@ -69,3 +69,98 @@ http:
   # rejected, so we keep at least 5 s between requests (tested 2026-10-24).
   min_interval_seconds: 5
   user_agent: energy-pipeline-capstone/0.1
+
+smard:
+  # Fallback source: CSV exports from the SMARD download centre, saved by hand
+  # (or by scripts/download_smard.py) into this folder. Format checked on
+  # 2026-10-24: ";" separator, UTF-8 with BOM, German numbers (1.234,56),
+  # "-" for missing, timestamps in Berlin local time without offset.
+  manual_folder: data/manual
+  encoding: utf-8-sig
+  # SMARD's own file name for day-ahead prices starts with this (the "ss"
+  # in "Grosshandelspreise" is written as "_" in the file name).
+  price_file_category: Gro_handelspreise
+  price_series: Deutschland/Luxemburg
+  price_unit: "€/MWh"
+
+clean:
+  # Delivery day from which day-ahead prices have 4 values per hour (15 min).
+  price_quarter_hour_from: "2025-10-01"
+  dwd_missing_value: -999
+  # When both DWD files cover an hour, prefer the quality-checked one.
+  dwd_source_priority: [dwd_historical, dwd_recent]
+  # National temperature = mean of stations with a value; NULL if fewer than this.
+  min_stations_for_mean: 3
+  # All 16 German states, for the holiday flags (holidays package codes).
+  holiday_states: [BB, BE, BW, BY, HB, HE, HH, MV, NI, NW, RP, SH, SL, SN, ST, TH]
+  # Energy-Charts series name -> column name in the clean tables.
+  power_columns:
+    Solar: solar_mw
+    Wind onshore: wind_onshore_mw
+    Wind offshore: wind_offshore_mw
+    Biomass: biomass_mw
+    Hydro Run-of-River: hydro_run_of_river_mw
+    Hydro water reservoir: hydro_reservoir_mw
+    Hydro pumped storage: pumped_storage_gen_mw
+    Hydro pumped storage consumption: pumped_storage_cons_mw
+    Fossil brown coal / lignite: lignite_mw
+    Fossil hard coal: hard_coal_mw
+    Fossil gas: gas_mw
+    Fossil oil: oil_mw
+    Fossil coal-derived gas: coal_derived_gas_mw
+    Nuclear: nuclear_mw
+    Geothermal: geothermal_mw
+    Waste: waste_mw
+    Others: others_mw
+    Cross border electricity trading: cross_border_mw
+    Load: load_mw
+    Residual load: residual_load_mw
+    Renewable share of load: renewable_share_load_pct
+    Renewable share of generation: renewable_share_gen_pct
+
+quality:
+  # Plausible ranges [min, max] for columns of clean.hourly. Price limits are
+  # the harmonised day-ahead auction limits (-500 / +4000 EUR/MWh).
+  ranges:
+    price_eur_mwh: [-500, 4000]
+    temp_mean_c: [-30, 45]
+    renewable_share_load_pct: [0, 200]
+    renewable_share_gen_pct: [0, 100]
+    load_mw: [20000, 100000]
+  # Any missing hour is a warning; a single gap longer than this is a failure.
+  max_gap_hours_fail: 24
+  # Out-of-range values are a warning; above this share of rows, a failure.
+  out_of_range_fail_fraction: 0.01
+  # Freshness: hours between now and the newest timestamp before a warning.
+  # Power is near real time; DWD publishes yesterday's data once a day.
+  max_age_hours:
+    power: 12
+    weather: 48
+  # Hours of the last N days with fewer stations than min_stations_for_mean.
+  coverage_window_days: 30
+  # Skip the analysis stages when a check fails, so results are never built
+  # on data known to be broken.
+  block_analysis_on_fail: true
+
+analysis:
+  output_dir: outputs
+  # "Recent" window for Q1 heatmaps and Q3, in days before the newest price.
+  recent_days: 365
+  # Q2: the full sample, plus a recent sub-sample after the 2021-23 energy crisis.
+  regression_recent_start: "2024-01-01"
+  # Newey-West lags for the robust standard errors (one day of hourly data).
+  hac_maxlags: 24
+  # Q3: a flexible load of this size and duration, normally started at
+  # baseline_start_hour (local time), may be moved by up to max_shift_hours.
+  flex_load_mw: 1.0
+  flex_duration_hours: 3
+  flex_baseline_start_hour: 18
+  flex_max_shift_hours: 6
+  # Q4: training starts after the energy crisis; the newest weeks are the test set.
+  forecast_train_start: "2023-01-01"
+  forecast_test_weeks: 8
+  forecast_max_iter: 300
+  forecast_learning_rate: 0.05
+  random_seed: 42
+  # Q5: window for completeness and run statistics.
+  health_window_days: 30

@@ -14,7 +14,7 @@ import duckdb
 
 log = logging.getLogger(__name__)
 
-SUCCESS, WARNING, FAILED, RUNNING = "success", "warning", "failed", "running"
+SUCCESS, WARNING, FAILED, RUNNING, SKIPPED = "success", "warning", "failed", "running", "skipped"
 # Error messages are cut to this length so one huge traceback cannot bloat the log.
 MAX_MESSAGE_CHARS = 2000
 
@@ -92,6 +92,14 @@ class RunLogger:
         else:
             st.status = WARNING if st.warnings else SUCCESS
             self._update(name, st.status, st.rows_loaded, "; ".join(st.warnings) or None)
+
+    def skip(self, name: str, reason: str) -> None:
+        """Record a stage that was deliberately not run."""
+        st = Stage(name, status=SKIPPED)
+        self.stages.append(st)
+        self._insert(name, RUNNING, utc_now())
+        self._update(name, SKIPPED, 0, reason)
+        log.warning("[%s] skipped: %s", name, reason)
 
     def finish(self) -> str:
         """Write the overall run row and return its status."""

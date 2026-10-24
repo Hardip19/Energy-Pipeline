@@ -1,0 +1,4 @@
+﻿Datum von;Datum bis;Biomasse [MWh] Originalauflösungen;Wasserkraft [MWh] Originalauflösungen;Wind Offshore [MWh] Originalauflösungen;Wind Onshore [MWh] Originalauflösungen;Photovoltaik [MWh] Originalauflösungen;Sonstige Erneuerbare [MWh] Originalauflösungen;Kernenergie [MWh] Originalauflösungen;Braunkohle [MWh] Originalauflösungen;Steinkohle [MWh] Originalauflösungen;Erdgas [MWh] Originalauflösungen;Pumpspeicher [MWh] Originalauflösungen;Sonstige Konventionelle [MWh] Originalauflösungen
+01.10.2025 00:00;01.10.2025 00:15;988,93;373,74;572,71;2.270,30;2,52;27,02;-;2.799,00;1.139,00;2.413,50;47,25;442,25
+01.10.2025 00:15;01.10.2025 00:30;986,17;380,10;544,20;2.228,10;2,44;26,80;-;2.806,75;1.124,50;2.425,75;28,00;482,75
+01.10.2025 00:30;01.10.2025 00:45;983,23;377,91;519,64;2.157,14;2,45;26,78;-;2.798,25;1.113,00;2.427,25;23,50;480,25

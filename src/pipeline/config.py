@@ -65,6 +65,53 @@ class HttpConfig:
 
 
 @dataclass(frozen=True)
+class SmardConfig:
+    manual_folder: str
+    encoding: str
+    price_file_category: str
+    price_series: str
+    price_unit: str
+
+
+@dataclass(frozen=True)
+class CleanConfig:
+    price_quarter_hour_from: date
+    dwd_missing_value: float
+    dwd_source_priority: tuple[str, ...]
+    min_stations_for_mean: int
+    holiday_states: tuple[str, ...]
+    power_columns: dict[str, str]
+
+
+@dataclass(frozen=True)
+class QualityConfig:
+    ranges: dict[str, tuple[float, float]]
+    max_gap_hours_fail: int
+    out_of_range_fail_fraction: float
+    max_age_hours: dict[str, float]
+    coverage_window_days: int
+    block_analysis_on_fail: bool
+
+
+@dataclass(frozen=True)
+class AnalysisConfig:
+    output_dir: str
+    recent_days: int
+    regression_recent_start: date
+    hac_maxlags: int
+    flex_load_mw: float
+    flex_duration_hours: int
+    flex_baseline_start_hour: int
+    flex_max_shift_hours: int
+    forecast_train_start: date
+    forecast_test_weeks: int
+    forecast_max_iter: int
+    forecast_learning_rate: float
+    random_seed: int
+    health_window_days: int
+
+
+@dataclass(frozen=True)
 class Config:
     db_path: str
     market: MarketConfig
@@ -72,10 +119,15 @@ class Config:
     dwd: DwdConfig
     ingestion: IngestionConfig
     http: HttpConfig
+    smard: SmardConfig
+    clean: CleanConfig
+    quality: QualityConfig
+    analysis: AnalysisConfig
 
 
 def _parse(raw: dict[str, Any]) -> Config:
     m, ec, dwd = raw["market"], raw["energy_charts"], raw["dwd"]
+    cl, q, a = raw["clean"], raw["quality"], raw["analysis"]
     allowed_folders = {"historical", "recent"}
     if not set(dwd["folders"]) <= allowed_folders:
         raise ValueError(f"dwd.folders must be a subset of {sorted(allowed_folders)}")
@@ -107,7 +159,35 @@ def _parse(raw: dict[str, Any]) -> Config:
         ),
         ingestion=IngestionConfig(**raw["ingestion"]),
         http=HttpConfig(**raw["http"]),
+        smard=SmardConfig(**raw["smard"]),
+        clean=CleanConfig(
+            price_quarter_hour_from=_date(cl["price_quarter_hour_from"]),
+            dwd_missing_value=float(cl["dwd_missing_value"]),
+            dwd_source_priority=tuple(cl["dwd_source_priority"]),
+            min_stations_for_mean=int(cl["min_stations_for_mean"]),
+            holiday_states=tuple(cl["holiday_states"]),
+            power_columns=dict(cl["power_columns"]),
+        ),
+        quality=QualityConfig(
+            ranges={col: (float(lo), float(hi)) for col, (lo, hi) in q["ranges"].items()},
+            max_gap_hours_fail=int(q["max_gap_hours_fail"]),
+            out_of_range_fail_fraction=float(q["out_of_range_fail_fraction"]),
+            max_age_hours={k: float(v) for k, v in q["max_age_hours"].items()},
+            coverage_window_days=int(q["coverage_window_days"]),
+            block_analysis_on_fail=bool(q["block_analysis_on_fail"]),
+        ),
+        analysis=AnalysisConfig(
+            **{
+                **a,
+                "regression_recent_start": _date(a["regression_recent_start"]),
+                "forecast_train_start": _date(a["forecast_train_start"]),
+            }
+        ),
     )
+
+
+def _date(value: Any) -> date:
+    return date.fromisoformat(str(value))
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:

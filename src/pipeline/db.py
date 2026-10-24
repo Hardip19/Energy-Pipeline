@@ -64,6 +64,35 @@ CREATE TABLE IF NOT EXISTS raw.weather (
     PRIMARY KEY (source, station_id, mess_datum)
 );
 
+-- SMARD CSV exports (fallback source), long format. ``category`` is SMARD's
+-- file name prefix (e.g. Gro_handelspreise); the same series name can occur
+-- in two categories (Pumpspeicher in generation and in consumption).
+CREATE TABLE IF NOT EXISTS raw.smard (
+    source        VARCHAR   NOT NULL,
+    category      VARCHAR   NOT NULL,
+    series        VARCHAR   NOT NULL,
+    unit          VARCHAR   NOT NULL,
+    resolution    VARCHAR,
+    ts_utc        TIMESTAMP NOT NULL,
+    value         DOUBLE,
+    file_name     VARCHAR   NOT NULL,
+    loaded_at     TIMESTAMP NOT NULL,
+    PRIMARY KEY (category, series, unit, ts_utc)
+);
+
+CREATE SCHEMA IF NOT EXISTS analysis;
+
+-- Result of every data-quality check in every run.
+CREATE TABLE IF NOT EXISTS ops.dq_results (
+    run_id      VARCHAR   NOT NULL,
+    check_name  VARCHAR   NOT NULL,
+    table_name  VARCHAR   NOT NULL,
+    status      VARCHAR   NOT NULL,
+    n_bad       BIGINT,
+    detail      VARCHAR,
+    checked_at  TIMESTAMP NOT NULL
+);
+
 -- One row per run (stage = 'run') and one per stage within the run.
 CREATE TABLE IF NOT EXISTS ops.run_log (
     run_id         VARCHAR   NOT NULL,

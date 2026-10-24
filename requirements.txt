@@ -1,0 +1,10 @@
+duckdb==1.4.5
+holidays==0.83
+pandas==2.3.3
+PyYAML==6.0.3
+requests==2.32.5
+# tests
+pytest==8.4.2
+responses==0.26.3
+# install the project itself so `python -m pipeline.run` works from anywhere
+-e .

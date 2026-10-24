@@ -123,6 +123,24 @@ def init_schema(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(SCHEMA_SQL)
 
 
+def replace_table(con: duckdb.DuckDBPyConnection, table: str, df: pd.DataFrame,
+                  date_columns: tuple[str, ...] = ()) -> int:
+    """Create or fully replace ``table`` with the contents of ``df``.
+
+    Used for derived tables (clean, analysis) that are rebuilt from the raw
+    data on every run, which keeps them consistent by construction.
+    ``date_columns`` are stored as DATE instead of TIMESTAMP.
+    """
+    con.register("_replace_df", df)
+    try:
+        replace = ", ".join(f"CAST({c} AS DATE) AS {c}" for c in date_columns)
+        select = f"SELECT * REPLACE ({replace}) FROM _replace_df" if replace else "SELECT * FROM _replace_df"
+        con.execute(f"CREATE OR REPLACE TABLE {table} AS {select}")
+    finally:
+        con.unregister("_replace_df")
+    return len(df)
+
+
 def upsert(con: duckdb.DuckDBPyConnection, table: str, df: pd.DataFrame) -> int:
     """Insert ``df`` into ``table``, replacing rows with the same primary key.
 

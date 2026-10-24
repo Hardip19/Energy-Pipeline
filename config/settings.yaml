@@ -1,0 +1,71 @@
+# All tunable values for the pipeline. Code reads them from here; nothing below
+# should be hard-coded elsewhere. No secrets are needed (all sources are open).
+
+database:
+  path: data/energy.duckdb
+
+market:
+  bidding_zone: DE-LU
+  country: de
+  # First day with DE-LU day-ahead prices. The DE-LU zone started on
+  # 2018-10-01; Energy-Charts returns 404 for earlier dates (tested 2026-10-24).
+  start_date: "2018-10-01"
+  timezone: Europe/Berlin
+
+energy_charts:
+  base_url: https://api.energy-charts.info
+  # Unit stated in the API docs (api.energy-charts.info/openapi.json, endpoint
+  # /public_power): "Returns the public net electricity production in
+  # Megawatt (MW)". The response itself has no unit field. Checked 2026-10-24.
+  generation_unit: MW
+  # These two series are percentages, not power (observed 0-111; the share of
+  # load can exceed 100 when renewables exceed domestic load).
+  share_series:
+    - Renewable share of load
+    - Renewable share of generation
+  share_unit: "%"
+  # The /price response states its unit; we warn if it ever changes.
+  expected_price_unit: EUR / MWh
+
+dwd:
+  base_url: https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/air_temperature
+  station_list_file: TU_Stundenwerte_Beschreibung_Stationen.txt
+  station_list_encoding: ISO-8859-1
+  # "historical" holds quality-checked data up to the end of last year
+  # (file names contain the date range); "recent" holds the last ~500 days.
+  folders: [historical, recent]
+  # Skip a station whose last observation (bis_datum in the station list) is
+  # older than this. A few stations stopped updating months ago.
+  max_days_since_last_update: 7
+  # One station per large city. ``state`` is the holidays-package code used
+  # for the holiday join in stage 2.
+  stations:
+    Berlin:    {id: "00433", state: BE}   # Berlin-Tempelhof
+    Hamburg:   {id: "01975", state: HH}   # Hamburg-Fuhlsbuettel
+    Muenchen:  {id: "03379", state: BY}   # Muenchen-Stadt
+    Koeln:     {id: "02667", state: NW}   # Koeln/Bonn
+    Frankfurt: {id: "01420", state: HE}   # Frankfurt/Main
+    Stuttgart: {id: "04931", state: BW}   # Stuttgart-Echterdingen
+
+ingestion:
+  # Days per API request. A whole year in one request works, but smaller
+  # chunks keep each request fast and let a failed run resume from the last
+  # loaded chunk.
+  chunk_days: 30
+  # On an incremental run, re-request this many days before the newest stored
+  # timestamp so a partial last day is completed and late revisions are picked up.
+  reload_overlap_days: 2
+  # Day-ahead prices for tomorrow are published around noon today.
+  price_days_ahead: 1
+
+http:
+  connect_timeout_seconds: 10
+  read_timeout_seconds: 90
+  max_retries: 6
+  backoff_base_seconds: 2
+  backoff_max_seconds: 120
+  # Energy-Charts answers HTTP 429 with a Retry-After header after a few quick
+  # requests to /price; at one request per 4 s about 1 in 10 was still
+  # rejected, so we keep at least 5 s between requests (tested 2026-10-24).
+  min_interval_seconds: 5
+  user_agent: energy-pipeline-capstone/0.1

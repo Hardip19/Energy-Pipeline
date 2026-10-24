@@ -86,8 +86,12 @@ def parse_station_zip(content: bytes) -> tuple[pd.DataFrame, str]:
 
 
 def to_raw_rows(df: pd.DataFrame, source: str, file_name: str, start_date: date, loaded_at) -> pd.DataFrame:
-    """Shape product rows for ``raw.weather``, keeping only rows from ``start_date`` on."""
-    df = df[df["MESS_DATUM"] >= start_date.strftime("%Y%m%d00")]
+    """Shape product rows for ``raw.weather``, keeping rows from the day before ``start_date`` on.
+
+    MESS_DATUM is UTC, and local midnight of ``start_date`` falls on the
+    previous UTC day (22:00 or 23:00), so one extra day is kept.
+    """
+    df = df[df["MESS_DATUM"] >= (start_date - timedelta(days=1)).strftime("%Y%m%d00")]
     return pd.DataFrame(
         {
             "source": source,

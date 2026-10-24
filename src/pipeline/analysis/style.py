@@ -19,7 +19,7 @@ from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 SURFACE, TEXT, TEXT_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
-STATUS = {"success": "#0ca30c", "warning": "#fab219", "failed": "#d03b3b", "skipped": "#a3a29b",
+STATUS = {"success": "#0ca30c", "warning": "#fab219", "failed": "#d03b3b", "abandoned": "#ec835a", "skipped": "#a3a29b",
           "running": "#2a78d6"}
 SEQUENTIAL = LinearSegmentedColormap.from_list(
     "blue", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])

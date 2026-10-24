@@ -8,3 +8,4 @@ data/*.duckdb.wal
 data/manual/
 docs/source_check.md
 outputs/
+logs/

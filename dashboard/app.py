@@ -29,7 +29,7 @@ CACHE_SECONDS = 300
 
 # Validated reference palette (categorical slots in fixed order) and status colours.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-STATUS = {"success": "#0ca30c", "warning": "#fab219", "failed": "#d03b3b", "skipped": "#a3a29b", "running": "#2a78d6"}
+STATUS = {"success": "#0ca30c", "warning": "#fab219", "failed": "#d03b3b", "abandoned": "#ec835a", "skipped": "#a3a29b", "running": "#2a78d6"}
 SEQ_BLUE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 

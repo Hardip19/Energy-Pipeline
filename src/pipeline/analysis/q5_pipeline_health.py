@@ -121,7 +121,7 @@ def run(con: duckdb.DuckDBPyConnection, cfg: Config, now: datetime) -> str:
         "GROUP BY 1, 2 ORDER BY 1, 2", [since]).df()
     failures = con.execute(
         "SELECT started_at, run_id, stage, error_message FROM ops.run_log "
-        "WHERE status = 'failed' AND stage <> 'run' ORDER BY started_at DESC").df()
+        "WHERE status IN ('failed', 'abandoned') AND stage <> 'run' ORDER BY started_at DESC").df()
     dq = con.execute(
         """SELECT check_name, table_name, status, n_bad, detail FROM ops.dq_results
            WHERE run_id = (SELECT run_id FROM ops.dq_results ORDER BY checked_at DESC LIMIT 1)""").df()
@@ -159,7 +159,7 @@ The lowest monthly value over the whole history is
 {100 * monthly[[f'complete_{c}' for c in DATASETS]].min().min():.2f} % (`q5_completeness_by_month.png`).
 
 **Runs.** {len(finished)} finished runs in total; in the last {window} days: {len(in_window)}
-({', '.join(f'{v} {k}' for k, v in status_counts.items()) or 'none'}). Failed stages ever recorded:
+({', '.join(f'{v} {k}' for k, v in status_counts.items()) or 'none'}). Failed or abandoned stages ever recorded:
 {len(failures)}{' - see `q5_failures.csv`' if len(failures) else ''}. Latest data-quality checks:
 {', '.join(f'{v} {k}' for k, v in dq_counts.items()) or 'not run yet'} (`outputs/dq_report.md`).
 

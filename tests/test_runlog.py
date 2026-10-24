@@ -49,3 +49,13 @@ def test_warnings_mark_stage_and_run(con) -> None:
         st.warn("station 00001 is stale")
     assert run.finish() == "warning"
     assert _rows(con, run.run_id)["weather"] == ("warning", 0, "station 00001 is stale")
+
+
+def test_stale_running_rows_are_marked_abandoned(con) -> None:
+    dead = RunLogger(con)                 # simulates a process killed mid-run: never finishes
+    with dead.stage("ingest_prices"):
+        pass
+    con.execute("UPDATE ops.run_log SET status = 'running' WHERE run_id = ?", [dead.run_id])
+    RunLogger(con)
+    statuses = {s for (s,) in con.execute("SELECT status FROM ops.run_log WHERE run_id = ?", [dead.run_id]).fetchall()}
+    assert statuses == {"abandoned"}

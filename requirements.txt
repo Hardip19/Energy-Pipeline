@@ -1,8 +1,16 @@
+# Pinned versions tested on Python 3.9 (Windows) on 2026-10-24.
+# data and pipeline
 duckdb==1.4.5
 holidays==0.83
 pandas==2.3.3
 PyYAML==6.0.3
 requests==2.32.5
+# analysis
+matplotlib==3.9.4
+scikit-learn==1.6.1
+statsmodels==0.14.6
+# dashboard
+streamlit==1.50.0
 # tests
 pytest==8.4.2
 responses==0.26.3

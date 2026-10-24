@@ -15,6 +15,8 @@ import duckdb
 log = logging.getLogger(__name__)
 
 SUCCESS, WARNING, FAILED, RUNNING, SKIPPED = "success", "warning", "failed", "running", "skipped"
+# A run whose process died (killed, crash, power cut) and never wrote its end.
+ABANDONED = "abandoned"
 # Error messages are cut to this length so one huge traceback cannot bloat the log.
 MAX_MESSAGE_CHARS = 2000
 
@@ -59,7 +61,22 @@ class RunLogger:
         self.run_id = uuid.uuid4().hex
         self.stages: list[Stage] = []
         self.started_at = utc_now()
+        self._close_abandoned()
         self._insert("run", RUNNING, self.started_at)
+
+    def _close_abandoned(self) -> None:
+        """Mark rows left 'running' by a dead process as 'abandoned'.
+
+        DuckDB allows only one writing process, so while this run holds the
+        database no other run can be alive: every 'running' row is stale.
+        """
+        n = self.con.execute("SELECT count(*) FROM ops.run_log WHERE status = ?", [RUNNING]).fetchone()[0]
+        if n:
+            self.con.execute(
+                "UPDATE ops.run_log SET status = ?, error_message = ?, finished_at = ? WHERE status = ?",
+                [ABANDONED, "process ended without finishing this stage (killed or crashed)", utc_now(), RUNNING],
+            )
+            log.warning("marked %d stale 'running' log rows as abandoned", n)
 
     def _insert(self, stage: str, status: str, started_at: datetime) -> None:
         self.con.execute(

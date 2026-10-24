@@ -35,12 +35,20 @@ Everything below was checked with real requests, not assumed.
 
 ## SMARD fallback (smard.de)
 
-Not built yet, on purpose. The file format and time step of the SMARD
-download centre have not been confirmed, and no URL or format should be
-guessed. **To do (you):** download one market-data file (day-ahead prices,
-DE-LU) and one generation file manually into `data/manual/`, then send the
-first ~10 lines of each and the export settings you chose. The loader will be
-written against those real files.
+Checked on real exports for October 2025 (prices DE-LU, generation, consumption)
+and one power plant export (Heizkraftwerk Berlin-Mitte, 2018-2023).
+
+| Topic | Finding |
+|---|---|
+| How to download | The download centre is a JavaScript app. Its "Download" button POSTs to `smard.de/nip-download-manager/nip/download/market-data` with module IDs from `smard.de/app/chart_configuration/market_data_configuration.json`, e.g. 8004169 = DE-LU price, 1004067 = wind onshore. Read from SMARD's own page script, so not guessed, but **not a documented API**. `scripts/download_smard.py` wraps it. |
+| Firewall | SMARD's firewall can reject requests ("The requested URL was rejected", saved by the browser as `export.txt`). Keep to a few downloads at a time. |
+| File format | CSV with `;`, UTF-8 with BOM, CRLF line endings. Header `Datum von;Datum bis;<series> [<unit>] <note>`. German numbers (`11.299,82`); `-` means missing. |
+| File name | `<category>_<from yyyymmddHHMM>_<to>_<resolution>.csv`, e.g. `Gro_handelspreise_202510010000_202511010000_Viertelstunde.csv` (the "ss" in Großhandelspreise becomes `_`). |
+| Time zone | **Berlin local time without offset.** On 2025-10-26 the rows 02:00-02:45 appear twice; only the order tells summer time (first) from winter time. October 2025 has 2,980 rows = 31 × 96 + 4. |
+| Units | Market generation is **MWh per 15 min** (multiply by 4 for MW); the power plant export is **MW**. The loader reads the unit from each column header. |
+| Agreement with Energy-Charts | Prices: all 2,980 quarter-hours identical (max difference 0.00 EUR/MWh). Wind onshore: correlation 1.0000, SMARD 0.4 % (74 MW) higher on average. So prices can be swapped between the sources; generation should not be mixed within one analysis. |
+| Use in the pipeline | `ingest_smard` loads every CSV in `data/manual/` into `raw.smard`. Cleaning uses SMARD prices only for hours that Energy-Charts lacks (`price_source = 'smard'`), and the run then reports a warning. |
+| Power plant data | Per plant (≥100 MW) by plant code, not by city; not needed for Q1-Q5. In the Berlin-Mitte example only one of three units had values. |
 
 ## Results of the first full backfill (2026-10-24)
 

@@ -5,8 +5,8 @@
 - [x] Check the DWD hourly air temperature folder (most stations updated daily, a few stale)
 - [x] Check the `holidays` package (knows the holidays of each German state)
 - [x] Set up the project, database (raw, clean, ops) and three basic tests
-- [ ] Confirm the unit of the generation series (done in stage 1: MW, see `docs/source_findings.md`)
-- [ ] Inspect the SMARD download format (fallback source)
+- [x] Confirm the unit of the generation series: MW, from the API docs (see `source_findings.md`)
+- [x] Inspect the SMARD download format (see `source_findings.md`)
 
 Note: the original week-1 repository was not available, so this skeleton was
 rebuilt from the week-1 progress report on 2026-10-24.

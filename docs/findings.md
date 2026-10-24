@@ -91,12 +91,12 @@ generation forecasts); gas and CO2 prices are also missing.
 
 - **Freshness:** prices reach into tomorrow (as day-ahead prices should),
   power lags about 2 hours, DWD weather about 23 hours.
-- **Completeness:** 100 % of hours in the last 30 days for prices, power and
-  temperature (allowing for publication delays). The lowest month in the
-  whole history is 99.73 %: two hours at the very start (2018-10-01 00:00 to
-  01:00 Berlin time) that fell before the first UTC day of DWD data. The
-  loader now keeps one extra day; a `--full` weather reload fills them.
-- **Runs:** 6 runs so far, all successful except one run that was killed
+- **Completeness:** 100 % of hours in every month since 2018-10 for prices,
+  power and temperature (allowing for publication delays). The health check
+  first found two missing temperature hours at the very start (2018-10-01
+  00:00-01:59 Berlin time, which is still 2018-09-30 in UTC); the DWD loader
+  was fixed to keep one extra UTC day and the weather was reloaded.
+- **Runs:** 7 runs so far, all successful except one run that was killed
   during testing; the pipeline recorded it as *abandoned* when the next run
   started. All 19 data-quality checks pass.
 - With only one day of history, Q5 is a demonstration of the monitoring. It

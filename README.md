@@ -23,6 +23,7 @@ git clone <repository-url> energy-pipeline
 cd energy-pipeline
 python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
+python -m pip install --upgrade pip # Python 3.9 ships pip 21.1, too old for the editable install
 pip install -r requirements.txt
 
 python -m pipeline.run              # load, clean, check, analyse (one command)

@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.zip binary
+# DWD fixtures are byte-exact copies (ISO-8859-1, mixed line endings)
+tests/fixtures/dwd_* binary

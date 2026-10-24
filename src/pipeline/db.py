@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 
 SCHEMA_SQL = """
 CREATE SCHEMA IF NOT EXISTS raw;
@@ -91,3 +92,19 @@ def connect(path: str | Path) -> duckdb.DuckDBPyConnection:
 def init_schema(con: duckdb.DuckDBPyConnection) -> None:
     """Create all schemas and tables if they do not exist yet."""
     con.execute(SCHEMA_SQL)
+
+
+def upsert(con: duckdb.DuckDBPyConnection, table: str, df: pd.DataFrame) -> int:
+    """Insert ``df`` into ``table``, replacing rows with the same primary key.
+
+    This makes every load idempotent: loading the same window twice leaves
+    one row per key, holding the most recent download. Returns ``len(df)``.
+    """
+    if df.empty:
+        return 0
+    con.register("_upsert_df", df)
+    try:
+        con.execute(f"INSERT OR REPLACE INTO {table} BY NAME SELECT * FROM _upsert_df")
+    finally:
+        con.unregister("_upsert_df")
+    return len(df)

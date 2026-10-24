@@ -1,0 +1,25 @@
+{
+ "license_info": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+ "unix_seconds": [
+  1792447200,
+  1792448100,
+  1792449000,
+  1792449900,
+  1792450800,
+  1792451700,
+  1792452600,
+  1792453500
+ ],
+ "price": [
+  172.73,
+  171.23,
+  168.75,
+  167.33,
+  167.31,
+  166.26,
+  169.79,
+  169.29
+ ],
+ "unit": "EUR / MWh",
+ "deprecated": false
+}
